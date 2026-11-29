@@ -1,2 +1,11 @@
 @model Movie
-<h1>@Model.Title</h1><img src="@Model.PicturePath" width="240" alt="@Model.Title"><p>@Model.Summary</p><p>@Model.GenreObj?.Name</p><p>@Model.Price.ToString("N0") ₫</p><a asp-action="Index">Quay lại</a>
+@{var reviews=(List<MovieReview>)ViewBag.Reviews;var poster=Model.ID>=1&&Model.ID<=5&&(string.IsNullOrEmpty(Model.PicturePath)||Model.PicturePath=="/images/no-image.svg")?$"/images/film-{Model.ID}.svg":Model.PicturePath;}
+<div class="row g-4 mb-5"><div class="col-md-4"><img src="@poster" class="w-100 rounded-4" alt="@Model.Title"></div><div class="col-md-8"><span class="eyebrow">@Model.GenreObj?.Name</span><h1 class="display-4 fw-bold">@Model.Title</h1><p>@Model.Summary</p><p class="fs-4 text-warning">★ @(reviews.Count>0?reviews.Average(x=>x.Stars).ToString("0.0"):Model.Rated.ToString("0.0")) / 5 · @reviews.Count nhận xét</p><h3>@Model.Price.ToString("N0") ₫</h3><form asp-action="AddToCart" method="post"><input type="hidden" name="id" value="@Model.ID"><button class="btn btn-primary">Thêm vào giỏ</button></form><a asp-action="Index">Quay lại</a></div></div>
+<section class="movie p-4"><h2>Đánh giá phim</h2>
+@if(User.Identity.IsAuthenticated){
+<form asp-action="Review" method="post"><input type="hidden" name="id" value="@Model.ID"><div class="d-flex gap-3 flex-wrap mb-3">@for(int i=1;i<=5;i++){<label class="text-warning fs-4"><input type="radio" name="stars" value="@i" required> @i ★</label>}</div><textarea class="form-control mb-3" name="comment" maxlength="1000" rows="3" placeholder="Chia sẻ cảm nhận của bạn..."></textarea><button class="btn btn-primary">Gửi đánh giá</button></form>
+}else{<p><a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Context.Request.Path">Đăng nhập</a> để đánh giá phim.</p>}
+<hr>
+@if(reviews.Count==0){<p>Chưa có nhận xét. Hãy là người đầu tiên!</p>}
+@foreach(var review in reviews){<article class="border-bottom border-secondary py-3"><strong>Khách hàng</strong> <span class="text-warning">@(new string('★',review.Stars))</span><p>@review.Comment</p><small>@review.CreatedAt.ToString("dd/MM/yyyy")</small></article>}
+</section>
