@@ -19,6 +19,15 @@ public class Movie {
  public string PicturePath {get;set;}
  [NotMapped] public IFormFile PictureUpload {get;set;}
 }
+public class MovieReview {
+ public int ID {get;set;}
+ public int MovieID {get;set;}
+ public Movie Movie {get;set;}
+ [Required,StringLength(450)] public string UserId {get;set;}
+ [Range(1,5)] public int Stars {get;set;}
+ [StringLength(1000)] public string Comment {get;set;}
+ public DateTime CreatedAt {get;set;}
+}
 public class HoaDon {
  [Key] public int MaHoaDon {get;set;}
  public List<ChiTietHoaDon> ChiTietHoaDons {get;set;}=new();
@@ -41,6 +50,7 @@ public class ShippingDetail {
  [Required,Phone] public string Mobile {get;set;}
 }
 public class ShopDb(DbContextOptions<ShopDb> options):IdentityDbContext(options){
+ public DbSet<MovieReview> MovieReviews=>Set<MovieReview>();
  public DbSet<Movie> Movies=>Set<Movie>();
  public DbSet<Genre> Genres=>Set<Genre>();
  public DbSet<HoaDon> HoaDons=>Set<HoaDon>();
@@ -48,6 +58,7 @@ public class ShopDb(DbContextOptions<ShopDb> options):IdentityDbContext(options)
  public DbSet<ShippingDetail> ShippingDetails=>Set<ShippingDetail>();
  protected override void OnModelCreating(ModelBuilder b){
  base.OnModelCreating(b);
+ b.Entity<MovieReview>().HasIndex(x=>new{x.MovieID,x.UserId}).IsUnique();
  b.Entity<Movie>().HasOne(m=>m.GenreObj).WithMany().HasForeignKey(m=>m.GenreID);
  b.Entity<Genre>().HasData(new Genre{ID=1,Name="Khoa học viễn tưởng"},new Genre{ID=2,Name="Phiêu lưu"},new Genre{ID=3,Name="Hoạt hình"});
  b.Entity<Movie>().HasData(Enumerable.Range(1,5).Select(i=>new Movie{ID=i,Title=new[]{"Hành tinh ánh sáng","Đại dương bí ẩn","Thành phố mây","Chuyến tàu sao","Khu rừng kỳ diệu"}[i-1],Summary="Câu chuyện điện ảnh giả tưởng",ReleaseDate=new DateTime(2027,12,i),GenreID=(i-1)%3+1,Price=50000+i*10000,Rated=4,PicturePath="/images/no-image.svg"}).ToArray());
