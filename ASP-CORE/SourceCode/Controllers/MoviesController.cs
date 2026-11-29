@@ -7,7 +7,7 @@ namespace CineShop.Controllers;
 public class MoviesController(ShopDb db,IWebHostEnvironment env,IConfiguration config):Controller {
  Dictionary<int,int> Cart()=>JsonSerializer.Deserialize<Dictionary<int,int>>(HttpContext.Session.GetString("cart")??"{}");
  void Save(Dictionary<int,int> c)=>HttpContext.Session.SetString("cart",JsonSerializer.Serialize(c));
- public async Task<IActionResult> Index()=>View(await db.Movies.Include(x=>x.GenreObj).ToListAsync());
+ public async Task<IActionResult> Index(string q="",int genre=0,string sort=""){var movies=db.Movies.Include(x=>x.GenreObj).AsQueryable();if(!string.IsNullOrWhiteSpace(q))movies=movies.Where(x=>x.Title.Contains(q));if(genre>0)movies=movies.Where(x=>x.GenreID==genre);movies=sort=="price"?movies.OrderBy(x=>x.Price):sort=="rating"?movies.OrderByDescending(x=>x.Rated):movies.OrderBy(x=>x.ID);Genres(genre);ViewBag.Query=q;ViewBag.Sort=sort;return View(await movies.ToListAsync());}
  public async Task<IActionResult> Details(int id)=>await db.Movies.Include(x=>x.GenreObj).FirstOrDefaultAsync(x=>x.ID==id) is Movie m?View(m):NotFound();
  void Genres(int id=0)=>ViewBag.Genres=new SelectList(db.Genres,"ID","Name",id);
  public IActionResult Create(){Genres();return View("Form",new Movie{ReleaseDate=DateTime.Today.AddDays(1),Rated=4});}
