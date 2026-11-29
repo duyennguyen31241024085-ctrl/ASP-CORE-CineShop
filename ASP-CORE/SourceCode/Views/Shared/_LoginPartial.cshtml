@@ -1,0 +1,9 @@
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<IdentityUser> SignInManager
+@if(SignInManager.IsSignedIn(User)){
+<a href="/Identity/Account/Manage">Tài khoản</a>
+<form method="post" action="/Identity/Account/Logout">@Html.AntiForgeryToken()<button type="submit">Đăng xuất</button></form>
+}else{
+<a href="/Identity/Account/Register">Đăng ký</a>
+<a href="/Identity/Account/Login">Đăng nhập</a>
+}
