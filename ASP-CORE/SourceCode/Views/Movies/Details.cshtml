@@ -1,0 +1,2 @@
+@model Movie
+<h1>@Model.Title</h1><img src="@Model.PicturePath" width="240" alt="@Model.Title"><p>@Model.Summary</p><p>@Model.GenreObj?.Name</p><p>@Model.Price.ToString("N0") ₫</p><a asp-action="Index">Quay lại</a>
