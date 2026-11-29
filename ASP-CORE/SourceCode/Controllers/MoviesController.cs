@@ -8,7 +8,18 @@ public class MoviesController(ShopDb db,IWebHostEnvironment env,IConfiguration c
  Dictionary<int,int> Cart()=>JsonSerializer.Deserialize<Dictionary<int,int>>(HttpContext.Session.GetString("cart")??"{}");
  void Save(Dictionary<int,int> c)=>HttpContext.Session.SetString("cart",JsonSerializer.Serialize(c));
  public async Task<IActionResult> Index(string q="",int genre=0,string sort=""){var movies=db.Movies.Include(x=>x.GenreObj).AsQueryable();if(!string.IsNullOrWhiteSpace(q))movies=movies.Where(x=>x.Title.Contains(q));if(genre>0)movies=movies.Where(x=>x.GenreID==genre);movies=sort=="price"?movies.OrderBy(x=>x.Price):sort=="rating"?movies.OrderByDescending(x=>x.Rated):movies.OrderBy(x=>x.ID);Genres(genre);ViewBag.Query=q;ViewBag.Sort=sort;return View(await movies.ToListAsync());}
- public async Task<IActionResult> Details(int id)=>await db.Movies.Include(x=>x.GenreObj).FirstOrDefaultAsync(x=>x.ID==id) is Movie m?View(m):NotFound();
+ public async Task<IActionResult> Details(int id){var m=await db.Movies.Include(x=>x.GenreObj).FirstOrDefaultAsync(x=>x.ID==id);if(m==null)return NotFound();ViewBag.Reviews=await db.MovieReviews.Where(x=>x.MovieID==id).OrderByDescending(x=>x.CreatedAt).ToListAsync();return View(m);}
+ [Microsoft.AspNetCore.Authorization.Authorize,HttpPost,ValidateAntiForgeryToken]
+ public async Task<IActionResult> Review(int id,int stars,string comment){
+ if(stars<1||stars>5||(comment?.Length??0)>1000)return BadRequest("Invalid review");
+ if(!await db.Movies.AnyAsync(x=>x.ID==id))return NotFound();
+ var uid=User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+ if(string.IsNullOrEmpty(uid))return Challenge();
+ var review=await db.MovieReviews.FirstOrDefaultAsync(x=>x.MovieID==id&&x.UserId==uid);
+ if(review==null){review=new MovieReview{MovieID=id,UserId=uid};db.MovieReviews.Add(review);}
+ review.Stars=stars;review.Comment=comment;review.CreatedAt=DateTime.UtcNow;
+ await db.SaveChangesAsync();return RedirectToAction(nameof(Details),new{id});}
+
  void Genres(int id=0)=>ViewBag.Genres=new SelectList(db.Genres,"ID","Name",id);
  public IActionResult Create(){Genres();return View("Form",new Movie{ReleaseDate=DateTime.Today.AddDays(1),Rated=4});}
  public async Task<IActionResult> Edit(int id){var m=await db.Movies.FindAsync(id);if(m==null)return NotFound();Genres(m.GenreID);return View("Form",m);}
