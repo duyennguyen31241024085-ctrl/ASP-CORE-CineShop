@@ -7,8 +7,8 @@ namespace CineShop.Controllers;
 public class MoviesController(ShopDb db,IWebHostEnvironment env,IConfiguration config):Controller {
  Dictionary<int,int> Cart()=>JsonSerializer.Deserialize<Dictionary<int,int>>(HttpContext.Session.GetString("cart")??"{}");
  void Save(Dictionary<int,int> c)=>HttpContext.Session.SetString("cart",JsonSerializer.Serialize(c));
- public async Task<IActionResult> Index(string q="",int genre=0,string sort=""){var movies=db.Movies.Include(x=>x.GenreObj).AsQueryable();if(!string.IsNullOrWhiteSpace(q))movies=movies.Where(x=>x.Title.Contains(q));if(genre>0)movies=movies.Where(x=>x.GenreID==genre);movies=sort=="price"?movies.OrderBy(x=>x.Price):sort=="rating"?movies.OrderByDescending(x=>x.Rated):movies.OrderBy(x=>x.ID);Genres(genre);ViewBag.Query=q;ViewBag.Sort=sort;return View(await movies.ToListAsync());}
- public async Task<IActionResult> Details(int id){var m=await db.Movies.Include(x=>x.GenreObj).FirstOrDefaultAsync(x=>x.ID==id);if(m==null)return NotFound();ViewBag.Reviews=await db.MovieReviews.Where(x=>x.MovieID==id).OrderByDescending(x=>x.CreatedAt).ToListAsync();return View(m);}
+ public async Task<IActionResult> Index(string q="",int genre=0,string sort=""){var movies=db.Movies.Include(x=>x.GenreObj).AsQueryable();if(!string.IsNullOrWhiteSpace(q))movies=movies.Where(x=>x.Title.Contains(q));if(genre>0)movies=movies.Where(x=>x.GenreID==genre);movies=sort=="price"?movies.OrderBy(x=>x.Price):sort=="rating"?movies.OrderByDescending(x=>x.Rated):movies.OrderBy(x=>x.ID);Genres(genre);ViewBag.ReviewScores=await db.MovieReviews.GroupBy(x=>x.MovieID).Select(g=>new{Id=g.Key,Score=g.Average(x=>x.Stars)}).ToDictionaryAsync(x=>x.Id,x=>x.Score);ViewBag.Query=q;ViewBag.Sort=sort;return View(await movies.ToListAsync());}
+ public async Task<IActionResult> Details(int id){var m=await db.Movies.Include(x=>x.GenreObj).FirstOrDefaultAsync(x=>x.ID==id);if(m==null)return NotFound();ViewBag.IsFavorite=Favorites().Contains(id);ViewBag.Reviews=await db.MovieReviews.Where(x=>x.MovieID==id).OrderByDescending(x=>x.CreatedAt).ToListAsync();return View(m);}
  [Microsoft.AspNetCore.Authorization.Authorize,HttpPost,ValidateAntiForgeryToken]
  public async Task<IActionResult> Review(int id,int stars,string comment){
  if(stars<1||stars>5||(comment?.Length??0)>1000)return BadRequest("Invalid review");
@@ -20,6 +20,9 @@ public class MoviesController(ShopDb db,IWebHostEnvironment env,IConfiguration c
  review.Stars=stars;review.Comment=comment;review.CreatedAt=DateTime.UtcNow;
  await db.SaveChangesAsync();return RedirectToAction(nameof(Details),new{id});}
 
+ List<int> Favorites()=>JsonSerializer.Deserialize<List<int>>(HttpContext.Session.GetString("favorites")??"[]")??new();
+ [HttpPost,ValidateAntiForgeryToken] public async Task<IActionResult> ToggleFavorite(int id){var ids=Favorites();if(ids.Contains(id))ids.Remove(id);else if(await db.Movies.AnyAsync(x=>x.ID==id))ids.Add(id);HttpContext.Session.SetString("favorites",JsonSerializer.Serialize(ids));return RedirectToAction(nameof(Details),new{id});}
+ public async Task<IActionResult> Wishlist(){var ids=Favorites();return View(await db.Movies.Include(x=>x.GenreObj).Where(x=>ids.Contains(x.ID)).ToListAsync());}
  void Genres(int id=0)=>ViewBag.Genres=new SelectList(db.Genres,"ID","Name",id);
  public IActionResult Create(){Genres();return View("Form",new Movie{ReleaseDate=DateTime.Today.AddDays(1),Rated=4});}
  public async Task<IActionResult> Edit(int id){var m=await db.Movies.FindAsync(id);if(m==null)return NotFound();Genres(m.GenreID);return View("Form",m);}
