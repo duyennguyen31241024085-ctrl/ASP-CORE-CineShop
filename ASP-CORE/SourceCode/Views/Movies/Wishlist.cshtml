@@ -1,4 +1,4 @@
 @model IEnumerable<Movie>
 <span class="eyebrow">BỘ SƯU TẬP CÁ NHÂN</span><h1>♡ Phim yêu thích</h1>
 @if(!Model.Any()){<p>Bạn chưa lưu phim nào.</p><a asp-action="Index" class="btn btn-primary">Khám phá phim</a>}
-<div class="row g-4">@foreach(var m in Model){<div class="col-6 col-md-3"><article class="movie"><img src="@(m.ID>=1&&m.ID<=5&&(string.IsNullOrEmpty(m.PicturePath)||m.PicturePath=="/images/no-image.svg")?$"/images/film-{m.ID}.svg":m.PicturePath)" alt="@m.Title"><h3>@m.Title</h3><p>@m.GenreObj?.Name</p><strong>@m.Price.ToString("N0") ₫</strong><a class="btn btn-primary mt-2" asp-action="Details" asp-route-id="@m.ID">Xem chi tiết</a></article></div>}</div>
+<div class="row g-4">@foreach(var m in Model){<div class="col-6 col-md-3"><article class="movie"><img src="@(m.ID>=1&&m.ID<=5&&(string.IsNullOrEmpty(m.PicturePath)||m.PicturePath=="/images/no-image.svg")?$"/images/film-{m.ID}.webp":m.PicturePath)" alt="@m.Title"><h3>@m.Title</h3><p>@m.GenreObj?.Name</p><strong>@m.Price.ToString("N0") ₫</strong><a class="btn btn-primary mt-2" asp-action="Details" asp-route-id="@m.ID">Xem chi tiết</a></article></div>}</div>
